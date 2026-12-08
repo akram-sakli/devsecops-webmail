@@ -43,20 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Trivy fs - bloque sur CRITICAL
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          severity: 'CRITICAL'
-          exit-code: '1'
-          ignore-unfixed: true
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs \
+            --severity CRITICAL --exit-code 1 --ignore-unfixed /src
       - name: Trivy fs - rapport HIGH (non bloquant)
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          severity: 'HIGH'
-          exit-code: '0'
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs \
+            --severity HIGH --exit-code 0 --ignore-unfixed /src
 
   image-scan:
     name: Image Scan (Trivy)
@@ -64,15 +57,10 @@ jobs:
     needs: [secret-scan, sast, sca]
     steps:
       - name: Trivy image - bloque sur CRITICAL
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: 'djmaze/snappymail:latest'
-          severity: 'CRITICAL'
-          exit-code: '1'
-          ignore-unfixed: true
+        run: |
+          docker run --rm aquasec/trivy:latest image \
+            --severity CRITICAL --exit-code 1 --ignore-unfixed djmaze/snappymail:latest
       - name: Trivy image - rapport HIGH (non bloquant)
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: 'djmaze/snappymail:latest'
-          severity: 'HIGH'
-          exit-code: '0'
+        run: |
+          docker run --rm aquasec/trivy:latest image \
+            --severity HIGH --exit-code 0 --ignore-unfixed djmaze/snappymail:latest
