@@ -4,7 +4,7 @@ services:
     container_name: webmail-app
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8080:8888"
     volumes:
       - snappymail_data:/var/lib/snappymail
     networks:
