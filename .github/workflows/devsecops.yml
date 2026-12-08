@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Trivy fs - bloque sur CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -51,7 +51,7 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
       - name: Trivy fs - rapport HIGH (non bloquant)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -64,14 +64,14 @@ jobs:
     needs: [secret-scan, sast, sca]
     steps:
       - name: Trivy image - bloque sur CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: 'djmaze/snappymail:latest'
           severity: 'CRITICAL'
           exit-code: '1'
           ignore-unfixed: true
       - name: Trivy image - rapport HIGH (non bloquant)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: 'djmaze/snappymail:latest'
           severity: 'HIGH'
