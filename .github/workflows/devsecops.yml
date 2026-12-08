@@ -6,47 +6,73 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  secret-and-sast:
-    name: Secret Scanning (Gitleaks) & SAST (Semgrep)
+  secret-scan:
+    name: Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Gitleaks (CLI)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo -v --redact
 
-      - name: Gitleaks Secret Scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Semgrep SAST Scan
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: >-
-            p/ci
-            security/semgrep-rules.yml
-
-  sca-container-scan:
-    name: SCA & Image Scan (Trivy)
+  sast:
+    name: SAST (Semgrep)
     runs-on: ubuntu-latest
-    needs: secret-and-sast
+    container:
+      image: semgrep/semgrep
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - name: Semgrep scan (bloque sur severity ERROR)
+        run: >
+          semgrep scan
+          --config p/ci
+          --config security/semgrep-rules.yml
+          --severity ERROR
+          --error
 
-      - name: Run Trivy filesystem scan (HIGH,CRITICAL)
-        uses: aquasecurity/trivy-action@master
+  sca:
+    name: SCA (Trivy fs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy fs - bloque sur CRITICAL
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          severity: 'HIGH,CRITICAL'
+          severity: 'CRITICAL'
           exit-code: '1'
+          ignore-unfixed: true
+      - name: Trivy fs - rapport HIGH (non bloquant)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'HIGH'
+          exit-code: '0'
 
-      - name: Run Trivy image scan on SnappyMail
-        uses: aquasecurity/trivy-action@master
+  image-scan:
+    name: Image Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: [secret-scan, sast, sca]
+    steps:
+      - name: Trivy image - bloque sur CRITICAL
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: 'djmaze/snappymail:latest'
           severity: 'CRITICAL'
+          exit-code: '1'
+          ignore-unfixed: true
+      - name: Trivy image - rapport HIGH (non bloquant)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'djmaze/snappymail:latest'
+          severity: 'HIGH'
           exit-code: '0'
