@@ -1,0 +1,19 @@
+services:
+  snappymail:
+    image: djmaze/snappymail:latest
+    container_name: webmail-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - snappymail_data:/var/lib/snappymail
+    networks:
+      - platform-net
+
+volumes:
+  snappymail_data:
+
+networks:
+  platform-net:
+    name: platform-net
+    driver: bridge

@@ -1,0 +1,6 @@
+rules:
+  - id: demo-hardcoded-password
+    pattern: password = "..."
+    message: "Mot de passe codé en dur détecté (politique sécurité : bloquant)."
+    languages: [python, javascript, php]
+    severity: ERROR
