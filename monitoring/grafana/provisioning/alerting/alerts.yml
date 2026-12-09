@@ -1,0 +1,89 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: webhook-local
+    receivers:
+      - uid: webhook-local-1
+        type: webhook
+        settings:
+          url: http://alert-receiver:5001/
+          httpMethod: POST
+policies:
+  - orgId: 1
+    receiver: webhook-local
+    group_by: ['alertname']
+    group_wait: 10s
+    group_interval: 30s
+    repeat_interval: 1h
+groups:
+  - orgId: 1
+    name: webmail-alerts
+    folder: DevSecOps
+    interval: 30s
+    rules:
+      - uid: webmail-down
+        title: Webmail DOWN
+        condition: C
+        for: 30s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le webmail ne repond plus (probe_success = 0)"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: cg6p3xi4epk3ke
+            model:
+              expr: probe_success{job="blackbox-webmail"}
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+              refId: C
+      - uid: webmail-cpu-high
+        title: CPU webmail > 80%
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU du conteneur webmail-app superieur a 80% depuis 1 minute"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: cg6p3xi4epk3ke
+            model:
+              expr: sum(rate(container_cpu_usage_seconds_total{name="webmail-app"}[1m]))*100
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [80]}
+              refId: C
