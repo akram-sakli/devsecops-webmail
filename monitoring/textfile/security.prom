@@ -1,0 +1,6 @@
+# TYPE zap_alerts gauge
+zap_alerts{risk="info"} 8
+zap_alerts{risk="low"} 5
+zap_alerts{risk="medium"} 5
+zap_alerts{risk="high"} 0
+security_report_timestamp_seconds{tool="zap"} 1796777085
