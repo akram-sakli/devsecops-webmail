@@ -10,6 +10,7 @@ services:
   grafana:
     volumes:
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
       - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
   node-exporter:
     volumes:
@@ -20,3 +21,12 @@ services:
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
       - '--collector.textfile.directory=/textfile'
+  alert-receiver:
+    image: python:3.12-alpine
+    container_name: monitoring-alert-receiver
+    restart: unless-stopped
+    command: python -u /app/receiver.py
+    volumes:
+      - ./alert-receiver/receiver.py:/app/receiver.py:ro
+    networks:
+      - platform-net
