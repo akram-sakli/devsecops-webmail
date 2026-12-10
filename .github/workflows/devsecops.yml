@@ -110,3 +110,31 @@ jobs:
             sleep 2
           done
           bash tests/smoke.sh http://localhost:8888
+
+  publish-metrics:
+    name: Publier les metriques ZAP
+    runs-on: ubuntu-latest
+    needs: [dast]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: zap-reports
+          path: /tmp/zap
+      - name: Generer et publier security.prom
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p security/reports monitoring/textfile
+          cp /tmp/zap/zap-report.json security/reports/
+          python3 monitoring/scripts/security_metrics.py
+          OUT=$(mktemp -d)
+          cp monitoring/textfile/security.prom "$OUT/"
+          cd "$OUT"
+          git init -q
+          git add security.prom
+          git -c user.name=ci -c user.email=ci@local.test commit -qm "metriques ZAP"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:zap-metrics
