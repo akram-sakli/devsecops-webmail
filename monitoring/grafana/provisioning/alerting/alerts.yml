@@ -8,6 +8,10 @@ contactPoints:
         settings:
           url: http://alert-receiver:5001/
           httpMethod: POST
+      - uid: email-snappymail-1
+        type: email
+        settings:
+          addresses: admin@local.test
 policies:
   - orgId: 1
     receiver: webhook-local
