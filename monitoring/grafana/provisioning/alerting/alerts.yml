@@ -91,3 +91,37 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [80]}
               refId: C
+
+      - uid: webmail-latency-anomaly
+        title: Anomalie temps de reponse
+        condition: C
+        for: 30s
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: warning
+        annotations:
+          summary: "Temps de reponse anormal par rapport a la derniere heure"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: cg6p3xi4epk3ke
+            model:
+              expr: >-
+                (avg_over_time(probe_duration_seconds{job="blackbox-webmail"}[2m])
+                > bool (avg_over_time(probe_duration_seconds{job="blackbox-webmail"}[1h])
+                + 3 * stddev_over_time(probe_duration_seconds{job="blackbox-webmail"}[1h])))
+                * (avg_over_time(probe_duration_seconds{job="blackbox-webmail"}[2m]) > bool 0.2)
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model: {type: reduce, expression: A, reducer: last, refId: B}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: C
